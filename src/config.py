@@ -45,3 +45,27 @@ AUTH_CONFIG = {
 
 # XSRF Settings
 XSRF_KEY = 'REPLACE THIS WITH A SECRET PHRASE THAT SHOULD NOT BE SHARED'
+
+# Instagram Enrichment Settings
+#
+# Used by the 'instagram' response format to augment a Google Analytics
+# response with Instagram metrics. See project.md for the design.
+#
+#   ACCESS_TOKEN: A (long-lived) Instagram Graph API access token.
+#   IG_USER_ID: The Instagram Business/Creator account id whose media insights
+#     are read.
+#   API_BASE: Base URL for the Instagram Graph API.
+#   JOIN_COLUMN: The Google Analytics columnHeaders name whose cell value
+#     identifies the Instagram media to join each row to.
+#   METRICS: The ordered list of Instagram insight metrics to append as columns.
+#   CACHE_SECONDS: How long fetched Instagram data is cached in memcache.
+#   MISSING_VALUE: Value used when a metric is unavailable for a row.
+INSTAGRAM_CONFIG = {
+    'ACCESS_TOKEN': 'REPLACE THIS WITH YOUR INSTAGRAM GRAPH API ACCESS TOKEN',
+    'IG_USER_ID': 'REPLACE THIS WITH YOUR INSTAGRAM BUSINESS ACCOUNT ID',
+    'API_BASE': 'https://graph.facebook.com/v19.0',
+    'JOIN_COLUMN': 'ga:dimension1',
+    'METRICS': ('impressions', 'reach', 'likes', 'comments', 'saved'),
+    'CACHE_SECONDS': 3600,
+    'MISSING_VALUE': 0
+}

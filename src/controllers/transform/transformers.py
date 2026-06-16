@@ -40,6 +40,10 @@ __author__ = 'pete.frisella@gmail.com (Pete Frisella)'
 import cStringIO
 import urllib
 
+import config
+
+from controllers.transform import enrichers
+from controllers.util import instagram_helper
 from libs.csv_writer import csv_writer
 from libs.gviz_api import gviz_api
 
@@ -98,6 +102,8 @@ def GetTransform(response_format='json', tqx=None):
     output = cStringIO.StringIO()
     writer = csv_writer.GetTsvStringPrinter(output)
     transform = TransformTsv(writer, output)
+  elif response_format == 'instagram':
+    transform = TransformInstagram()
   else:
     transform = TransformJson()
 
@@ -374,6 +380,61 @@ class TransformTsv(object):
       status: An integer representing the HTTP status code to send.
     """
     webapp.RenderTsv(content, status)
+
+
+class TransformInstagram(object):
+  """A transform that enriches a GA response with Instagram metrics.
+
+  Appends the configured Instagram insight metrics as new columns to a Core
+  Reporting API response, joining each row on the configured GA column. The
+  enriched response is rendered as JSON. See project.md and the
+  INSTAGRAM_CONFIG block in config.py for details.
+  """
+
+  def __init__(self, instagram_config=None):
+    """Initializes the Instagram transform.
+
+    Args:
+      instagram_config: Optional config dict (defaults to
+                        config.INSTAGRAM_CONFIG). Mainly an injection point for
+                        testing.
+    """
+    if instagram_config is None:
+      instagram_config = config.INSTAGRAM_CONFIG
+    self.config = instagram_config
+
+  def Transform(self, content):
+    """Enriches a Core Reporting API response with Instagram metrics.
+
+    Args:
+      content: A dict representing the Core Reporting API JSON response to
+               enrich.
+
+    Returns:
+      A dict, the enriched Core Reporting API response. If Instagram data is
+      unavailable the original content is returned unchanged so the endpoint
+      degrades gracefully.
+    """
+    if not content:
+      return content
+
+    instagram_data = instagram_helper.GetInstagramData(self.config)
+    return enrichers.EnrichWithInstagram(
+        content,
+        instagram_data,
+        self.config.get('JOIN_COLUMN'),
+        self.config.get('METRICS', ()),
+        self.config.get('MISSING_VALUE', 0))
+
+  def Render(self, webapp, content, status):
+    """Renders the enriched response as JSON.
+
+    Args:
+      webapp: The webapp2 object to use to render the response.
+      content: A dict representing the JSON content to render.
+      status: An integer representing the HTTP status code to send.
+    """
+    webapp.RenderJson(content, status)
 
 
 def RemoveKeys(content, keys_to_remove=PRIVATE_PROPERTIES):
